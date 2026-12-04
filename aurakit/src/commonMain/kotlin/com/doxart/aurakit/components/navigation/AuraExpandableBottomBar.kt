@@ -2,611 +2,665 @@ package com.doxart.aurakit.components.navigation
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.doxart.aurakit.foundation.AuraIcons
 import com.doxart.aurakit.theme.AuraTheme
 
 @Immutable
-data class AuraBottomBarItem<T>(
-    val data: T,
+data class AuraBottomBarItem(
+    val id: String,
     val title: String,
-    val icon: ImageVector? = null,
-    val selectedIcon: ImageVector? = null,
-    val customIcon: (@Composable (isSelected: Boolean) -> Unit)? = null
+    val icon: ImageVector,
+    val selectedIcon: ImageVector = icon
 )
 
-/**
- * Visual background style variants for [AuraExpandableBottomBar].
- */
-enum class AuraBottomBarStyle {
-    /**
-     * Completely transparent pill container with soft multi-stop bottom scrim underneath.
-     * Content scrolling underneath is smoothly faded by the scrim while items and icons remain sharp.
-     */
-    Transparent,
-
-    /**
-     * Standard elevated translucent container with subtle border and soft multi-stop bottom scrim.
-     */
-    Elevated,
-
-    /**
-     * Solid opaque surface matching the current theme canvas.
-     */
-    Solid
-}
-
-@Immutable
-data class AuraBottomBarColors(
-    val containerColor: Color,
-    val borderColor: Color,
-    val activeIndicatorColor: Color,
-    val selectedItemColor: Color,
-    val unselectedItemColor: Color,
-    val actionContainerColor: Color,
-    val actionContentColor: Color,
-    val searchTextColor: Color,
-    val searchPlaceholderColor: Color,
-    val scrimBrush: Brush? = null
-)
-
-/**
- * Default metrics, styles, and color factory for [AuraExpandableBottomBar].
- */
 object AuraBottomBarDefaults {
+    val PaddingHorizontal = 20.dp
+    val PaddingVertical = 6.dp
+    val ColumnSpacing = 6.dp
+    val RowSpacing = 10.dp
+    val HeightExpanded = 64.dp
+    val HeightCollapsed = 48.dp
+    val ItemPadding = 4.dp
+    val IconSize = 26.dp
+    val TextSpacing = 2.dp
+    val SearchPaddingHorizontal = 16.dp
+    val SearchIconSize = 22.dp
+    val ActionCircleSize = 36.dp
+    val ActionIconSize = 20.dp
+    val SearchInputSpacer = 10.dp
 
-    /**
-     * Default multi-stop vertical gradient scrim for bottom bars.
-     * Matches the easywallet `NoneToBlack` brush, providing optical smooth fade from
-     * transparent at the top to the solid theme background at the bottom.
-     */
+    const val SpringDampingRatio = 0.82f
+    const val MinWeight = 0.001f
+    const val CollapsedWeight = 0.05f
+    const val ExpandedWeight = 1f
+    const val ScaleInitial = 0.92f
+    const val IndicatorAlpha = 0.12f
+
     @Composable
-    fun defaultBottomScrimBrush(
-        startColor: Color = Color.Transparent,
-        endColor: Color = AuraTheme.colors.background
-    ): Brush = Brush.verticalGradient(
-        colors = listOf(
-            startColor,
-            endColor.copy(alpha = 0.25f),
-            endColor.copy(alpha = 0.55f),
-            endColor.copy(alpha = 0.85f),
-            endColor
+    fun scrimBrush(color: Color = AuraTheme.colors.background): Brush = Brush.verticalGradient(
+        listOf(
+            Color.Transparent,
+            color.copy(alpha = 0.25f),
+            color.copy(alpha = 0.50f),
+            color.copy(alpha = 0.75f),
+            color
         )
     )
+}
 
-    /**
-     * Standard colors specification for [AuraExpandableBottomBar], resolving dynamically
-     * based on [AuraBottomBarStyle] and [AuraTheme.colors].
-     */
-    @Composable
-    fun colors(
-        style: AuraBottomBarStyle = AuraBottomBarStyle.Elevated,
-        containerColor: Color = when (style) {
-            AuraBottomBarStyle.Transparent -> Color.Transparent
-            AuraBottomBarStyle.Elevated -> AuraTheme.colors.surfaceElevated.copy(alpha = 0.92f)
-            AuraBottomBarStyle.Solid -> AuraTheme.colors.surfaceElevated
-        },
-        borderColor: Color = when (style) {
-            AuraBottomBarStyle.Transparent -> AuraTheme.colors.outlineVariant.copy(alpha = 0.40f)
-            else -> AuraTheme.colors.outlineVariant
-        },
-        activeIndicatorColor: Color = when (style) {
-            AuraBottomBarStyle.Transparent -> AuraTheme.colors.primary.copy(alpha = 0.20f)
-            else -> AuraTheme.colors.primary.copy(alpha = 0.14f)
-        },
-        selectedItemColor: Color = AuraTheme.colors.primary,
-        unselectedItemColor: Color = AuraTheme.colors.textSecondary,
-        actionContainerColor: Color = AuraTheme.colors.primary,
-        actionContentColor: Color = AuraTheme.colors.onPrimary,
-        searchTextColor: Color = AuraTheme.colors.textPrimary,
-        searchPlaceholderColor: Color = AuraTheme.colors.textMuted,
-        scrimBrush: Brush? = when (style) {
-            AuraBottomBarStyle.Transparent,
-            AuraBottomBarStyle.Elevated -> defaultBottomScrimBrush()
-            AuraBottomBarStyle.Solid -> null
+/**
+ * State holder for [AuraExpandableBottomBar] with a built-in [nestedScrollConnection]
+ * ported 1-to-1 from EasyWalletKMP's ViewController (collapses on scroll down, expands on scroll up).
+ */
+@Stable
+class AuraBottomBarState(
+    initialExpanded: Boolean = true,
+    initialExtra: Boolean = false,
+    private val hideThreshold: Float = 35f,
+    private val showThreshold: Float = 25f
+) {
+    var isExpanded by mutableStateOf(initialExpanded)
+    var isExtra by mutableStateOf(initialExtra)
+    var isTyping by mutableStateOf(false)
+
+    private var accumulatedScroll = 0f
+
+    val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            val delta = available.y
+            if (delta < 0f) {
+                if (accumulatedScroll > 0f) accumulatedScroll = 0f
+                accumulatedScroll += delta
+                if (accumulatedScroll < -hideThreshold) {
+                    if (isExpanded && !isTyping) {
+                        isExpanded = false
+                    }
+                    accumulatedScroll = 0f
+                }
+            } else if (delta > 0f) {
+                if (accumulatedScroll < 0f) accumulatedScroll = 0f
+                accumulatedScroll += delta
+                if (accumulatedScroll > showThreshold && !isExpanded) {
+                    isExpanded = true
+                    accumulatedScroll = 0f
+                }
+            }
+            return Offset.Zero
         }
-    ): AuraBottomBarColors = AuraBottomBarColors(
-        containerColor = containerColor,
-        borderColor = borderColor,
-        activeIndicatorColor = activeIndicatorColor,
-        selectedItemColor = selectedItemColor,
-        unselectedItemColor = unselectedItemColor,
-        actionContainerColor = actionContainerColor,
-        actionContentColor = actionContentColor,
-        searchTextColor = searchTextColor,
-        searchPlaceholderColor = searchPlaceholderColor,
-        scrimBrush = scrimBrush
-    )
+    }
 
-    /**
-     * Dedicated colors preset for transparent glassmorphism bottom bar state.
-     * Applies a transparent container with the [defaultBottomScrimBrush] underneath
-     * to keep text and icons readable across all scrolling views.
-     */
-    @Composable
-    fun transparentColors(
-        borderColor: Color = AuraTheme.colors.outlineVariant.copy(alpha = 0.40f),
-        activeIndicatorColor: Color = AuraTheme.colors.primary.copy(alpha = 0.20f),
-        selectedItemColor: Color = AuraTheme.colors.primary,
-        unselectedItemColor: Color = AuraTheme.colors.textSecondary,
-        actionContainerColor: Color = AuraTheme.colors.primary,
-        actionContentColor: Color = AuraTheme.colors.onPrimary,
-        searchTextColor: Color = AuraTheme.colors.textPrimary,
-        searchPlaceholderColor: Color = AuraTheme.colors.textMuted,
-        scrimBrush: Brush? = defaultBottomScrimBrush()
-    ): AuraBottomBarColors = colors(
-        style = AuraBottomBarStyle.Transparent,
-        borderColor = borderColor,
-        activeIndicatorColor = activeIndicatorColor,
-        selectedItemColor = selectedItemColor,
-        unselectedItemColor = unselectedItemColor,
-        actionContainerColor = actionContainerColor,
-        actionContentColor = actionContentColor,
-        searchTextColor = searchTextColor,
-        searchPlaceholderColor = searchPlaceholderColor,
-        scrimBrush = scrimBrush
-    )
+    fun expand() {
+        isExpanded = true
+    }
+
+    fun collapse() {
+        if (!isTyping) isExpanded = false
+    }
+
+    fun toggleExpand() {
+        if (isExtra) {
+            isExtra = false
+            isExpanded = true
+        } else {
+            isExpanded = !isExpanded
+        }
+    }
 }
 
 @Composable
-fun <T> AuraExpandableBottomBar(
-    items: List<AuraBottomBarItem<T>>,
+fun rememberAuraBottomBarState(
+    initialExpanded: Boolean = true,
+    initialExtra: Boolean = false,
+    hideThreshold: Float = 35f,
+    showThreshold: Float = 25f
+): AuraBottomBarState = remember(hideThreshold, showThreshold) {
+    AuraBottomBarState(
+        initialExpanded = initialExpanded,
+        initialExtra = initialExtra,
+        hideThreshold = hideThreshold,
+        showThreshold = showThreshold
+    )
+}
+
+/**
+ * Floating expandable bottom navigation & search/action bar ported 1-to-1 from EasyWalletKMP's
+ * ExpandableBottomBar and adapted to AuraTheme.
+ *
+ * Features:
+ * - Animated sliding pill selection indicator with spring physics
+ * - Collapsible pill mode (`isExpanded = false`) that collapses to the active tab icon
+ * - Expandable right-side search/action pill (`isExtra = true`) with integrated `BasicTextField`
+ * - Optional collapsible [topContent] slot above the floating pill
+ * - Optional [pillModifier] hook for custom blur/haze glass integration
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AuraExpandableBottomBar(
+    items: List<AuraBottomBarItem>,
     selectedIndex: Int,
-    onItemSelected: (index: Int, item: AuraBottomBarItem<T>) -> Unit,
+    onItemSelected: (Int, AuraBottomBarItem) -> Unit,
     modifier: Modifier = Modifier,
-    style: AuraBottomBarStyle = AuraBottomBarStyle.Elevated,
     isExpanded: Boolean = true,
-    onToggleExpand: () -> Unit = {},
     isExtra: Boolean = false,
-    onToggleExtra: (Boolean) -> Unit = {},
-    searchValue: String = "",
-    onSearchValueChange: (String) -> Unit = {},
-    searchPlaceholder: String = "Search...",
-    onTyping: (Boolean) -> Unit = {},
-    onSearchDone: (() -> Unit)? = null,
-    shape: Shape = AuraTheme.shapes.pill,
-    colors: AuraBottomBarColors = AuraBottomBarDefaults.colors(style = style),
+    showActionPill: Boolean = true,
     showScrim: Boolean = true,
-    enableItemRipple: Boolean = false,
-    surfaceModifier: Modifier = Modifier,
-    windowInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
-    actionIcon: (@Composable (isExtra: Boolean) -> Unit)? = null,
-    onActionClick: () -> Unit = { onToggleExtra(!isExtra) }
+    applyNavigationBarsPadding: Boolean = true,
+    searchPlaceholder: String = "Search...",
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
+    actionIcon: ImageVector = AuraIcons.Swap,
+    actionContentDescription: String? = "Action",
+    searchIcon: ImageVector = AuraIcons.Search,
+    clearIcon: ImageVector = AuraIcons.Close,
+    onTyping: (Boolean) -> Unit = {},
+    onToggleExpand: () -> Unit = {},
+    onActionClick: () -> Unit = {},
+    topContent: (@Composable () -> Unit)? = null,
+    showTopContent: Boolean = topContent != null,
+    containerColor: Color = AuraTheme.colors.surfaceElevated.copy(alpha = 0.90f),
+    borderColor: Color = AuraTheme.colors.outline.copy(alpha = 0.55f),
+    selectedContentColor: Color = AuraTheme.colors.primary,
+    unselectedContentColor: Color = AuraTheme.colors.onSurface,
+    indicatorColor: Color = AuraTheme.colors.onSurface.copy(alpha = AuraBottomBarDefaults.IndicatorAlpha),
+    actionCircleColor: Color = AuraTheme.colors.primary,
+    actionCircleIconColor: Color = AuraTheme.colors.onPrimary,
+    scrimColor: Color = AuraTheme.colors.background,
+    pillModifier: Modifier = Modifier
 ) {
+    if (items.isEmpty()) return
+
+    val safeSelected = selectedIndex.coerceIn(0, items.lastIndex)
+    val currentItem = items[safeSelected]
+
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val interactionSource = remember { MutableInteractionSource() }
     val density = LocalDensity.current
 
     val itemOffsets = remember { mutableStateMapOf<Int, Dp>() }
     val itemWidths = remember { mutableStateMapOf<Int, Dp>() }
 
+    val springSpec = spring<Dp>(
+        dampingRatio = AuraBottomBarDefaults.SpringDampingRatio,
+        stiffness = Spring.StiffnessMediumLow
+    )
+
     val currentHeight by animateDpAsState(
-        targetValue = if (isExpanded) AuraTheme.sizing.barHeightExpanded else AuraTheme.sizing.barHeightCollapsed,
-        animationSpec = AuraTheme.motion.dpSpringSnappy,
+        targetValue = if (isExpanded) AuraBottomBarDefaults.HeightExpanded else AuraBottomBarDefaults.HeightCollapsed,
+        animationSpec = springSpec,
         label = "AuraBottomBarHeight"
     )
 
     val isLeftExpanded = !isExtra && isExpanded
 
     val rawLeftWeight by animateFloatAsState(
-        targetValue = if (isLeftExpanded) 1f else 0.05f,
-        animationSpec = AuraTheme.motion.springSnappy,
+        targetValue = if (isLeftExpanded) AuraBottomBarDefaults.ExpandedWeight else AuraBottomBarDefaults.CollapsedWeight,
+        animationSpec = spring(
+            dampingRatio = AuraBottomBarDefaults.SpringDampingRatio,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "AuraBottomBarLeftWeight"
     )
     val rawRightWeight by animateFloatAsState(
-        targetValue = if (isExtra) 1f else 0.05f,
-        animationSpec = AuraTheme.motion.springSnappy,
+        targetValue = if (isExtra) AuraBottomBarDefaults.ExpandedWeight else AuraBottomBarDefaults.CollapsedWeight,
+        animationSpec = spring(
+            dampingRatio = AuraBottomBarDefaults.SpringDampingRatio,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "AuraBottomBarRightWeight"
     )
 
-    val leftWeight = rawLeftWeight.coerceAtLeast(0.001f)
-    val rightWeight = rawRightWeight.coerceAtLeast(0.001f)
+    val leftWeight = rawLeftWeight.coerceAtLeast(AuraBottomBarDefaults.MinWeight)
+    val rightWeight = rawRightWeight.coerceAtLeast(AuraBottomBarDefaults.MinWeight)
 
-    val targetOffset = itemOffsets[selectedIndex] ?: AuraTheme.spacing.none
-    val targetWidth = itemWidths[selectedIndex] ?: AuraTheme.spacing.none
+    val pillShape = RoundedCornerShape(percent = 50)
+
+    val targetOffset = itemOffsets[safeSelected] ?: 0.dp
+    val targetWidth = itemWidths[safeSelected] ?: 0.dp
 
     val animatedIndicatorOffset by animateDpAsState(
         targetValue = targetOffset,
-        animationSpec = AuraTheme.motion.dpSpringSnappy,
+        animationSpec = springSpec,
         label = "AuraBottomBarIndicatorOffset"
     )
+
     val animatedIndicatorWidth by animateDpAsState(
         targetValue = targetWidth,
-        animationSpec = AuraTheme.motion.dpSpringSnappy,
+        animationSpec = springSpec,
         label = "AuraBottomBarIndicatorWidth"
     )
+
+    val colors = AuraTheme.colors
 
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Gradient Scrim Background (NoneToBlack equivalent)
-        if (showScrim && colors.scrimBrush != null) {
+        if (showScrim) {
             Box(
-                modifier = Modifier
+                Modifier
                     .fillMaxWidth()
                     .matchParentSize()
-                    .background(colors.scrimBrush)
+                    .background(AuraBottomBarDefaults.scrimBrush(scrimColor))
             )
         }
 
-        // Main Bar Content
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(windowInsets)
+                .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
                 .padding(
-                    horizontal = AuraTheme.spacing.lg,
-                    vertical = AuraTheme.spacing.xs
+                    horizontal = AuraBottomBarDefaults.PaddingHorizontal,
+                    vertical = AuraBottomBarDefaults.PaddingVertical
                 ),
             contentAlignment = Alignment.BottomCenter
         ) {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (!isExpanded && !isExtra) {
-                    Arrangement.SpaceBetween
-                } else {
-                    Arrangement.spacedBy(AuraTheme.spacing.sm)
-                },
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AuraBottomBarDefaults.ColumnSpacing)
             ) {
-                // LEFT SEGMENT (Tabs / Active Tab / Return Button)
-                Surface(
-                    modifier = Modifier
-                        .height(currentHeight)
-                        .then(
-                            if (isLeftExpanded) Modifier.weight(leftWeight) else Modifier.width(currentHeight)
-                        )
-                        .clip(shape)
-                        .border(
-                            BorderStroke(AuraTheme.sizing.strokeThin, colors.borderColor),
-                            shape
-                        )
-                        .then(surfaceModifier),
-                    shape = shape,
-                    color = colors.containerColor
-                ) {
-                    AnimatedContent(
-                        targetState = when {
-                            isExtra -> 0
-                            !isExpanded -> 1
-                            else -> 2
-                        },
-                        transitionSpec = {
-                            (fadeIn(tween(200)) + scaleIn(initialScale = 0.92f, animationSpec = tween(200)))
-                                .togetherWith(fadeOut(tween(150)) + scaleOut(targetScale = 0.92f, animationSpec = tween(150)))
-                        },
-                        label = "AuraBottomBarLeftSegment"
-                    ) { state ->
-                        when (state) {
-                            0 -> {
-                                // Extra active: Return to tabs button
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = if (enableItemRipple) ripple(color = colors.selectedItemColor.copy(alpha = 0.2f)) else null
-                                        ) {
-                                            onToggleExtra(false)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = AuraIcons.ArrowBack,
-                                        contentDescription = "Back to Tabs",
-                                        tint = colors.unselectedItemColor,
-                                        modifier = Modifier.size(AuraTheme.sizing.iconXl)
-                                    )
-                                }
-                            }
-                            1 -> {
-                                // Collapsed: Show only current active tab icon
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = if (enableItemRipple) ripple(color = colors.selectedItemColor.copy(alpha = 0.2f)) else null
-                                        ) { onToggleExpand() },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    val currentItem = items.getOrNull(selectedIndex) ?: items.firstOrNull()
-                                    if (currentItem != null) {
-                                        if (currentItem.customIcon != null) {
-                                            currentItem.customIcon(true)
-                                        } else {
-                                            val icon = currentItem.selectedIcon ?: currentItem.icon ?: AuraIcons.Home
-                                            Icon(
-                                                imageVector = icon,
-                                                contentDescription = currentItem.title,
-                                                tint = colors.selectedItemColor,
-                                                modifier = Modifier.size(AuraTheme.sizing.iconXl)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            2 -> {
-                                // Full Expanded Tabs
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(AuraTheme.spacing.xs),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    // Sliding Pill Indicator
-                                    if (animatedIndicatorWidth > AuraTheme.spacing.none) {
-                                        Box(
-                                            modifier = Modifier
-                                                .offset(x = animatedIndicatorOffset)
-                                                .width(animatedIndicatorWidth)
-                                                .fillMaxHeight()
-                                                .background(
-                                                    color = colors.activeIndicatorColor,
-                                                    shape = shape
-                                                )
-                                        )
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxSize(),
-                                        horizontalArrangement = Arrangement.SpaceEvenly,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        items.forEachIndexed { index, item ->
-                                            val isSelected = selectedIndex == index
-
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .fillMaxHeight()
-                                                    .onGloballyPositioned { coordinates ->
-                                                        val pos = coordinates.positionInParent()
-                                                        with(density) {
-                                                            itemOffsets[index] = pos.x.toDp()
-                                                            itemWidths[index] = coordinates.size.width.toDp()
-                                                        }
-                                                    }
-                                                    .clickable(
-                                                        interactionSource = remember { MutableInteractionSource() },
-                                                        indication = if (enableItemRipple) ripple(color = colors.selectedItemColor.copy(alpha = 0.15f)) else null
-                                                    ) {
-                                                        onItemSelected(index, item)
-                                                    },
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.Center
-                                            ) {
-                                                if (item.customIcon != null) {
-                                                    item.customIcon(isSelected)
-                                                } else {
-                                                    val icon = if (isSelected) (item.selectedIcon ?: item.icon) else item.icon
-                                                    if (icon != null) {
-                                                        Icon(
-                                                            imageVector = icon,
-                                                            contentDescription = item.title,
-                                                            tint = if (isSelected) colors.selectedItemColor else colors.unselectedItemColor,
-                                                            modifier = Modifier.size(AuraTheme.sizing.iconXl)
-                                                        )
-                                                    }
-                                                }
-
-                                                Spacer(modifier = Modifier.height(AuraTheme.spacing.xxs))
-
-                                                Text(
-                                                    text = item.title,
-                                                    style = AuraTheme.typography.caption,
-                                                    color = if (isSelected) colors.selectedItemColor else colors.unselectedItemColor,
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                if (topContent != null) {
+                    AnimatedVisibility(
+                        visible = isExpanded && !isExtra && showTopContent,
+                        enter = fadeIn(animationSpec = tween(220)) +
+                            expandVertically(
+                                expandFrom = Alignment.Bottom,
+                                animationSpec = tween(250, easing = FastOutSlowInEasing)
+                            ),
+                        exit = fadeOut(animationSpec = tween(160)) +
+                            shrinkVertically(
+                                shrinkTowards = Alignment.Bottom,
+                                animationSpec = tween(220, easing = FastOutSlowInEasing)
+                            )
+                    ) {
+                        topContent()
                     }
                 }
 
-                // RIGHT SEGMENT (Action / Search Box)
-                Surface(
-                    modifier = Modifier
-                        .height(currentHeight)
-                        .then(
-                            if (isExtra) Modifier.weight(rightWeight) else Modifier.width(currentHeight)
-                        )
-                        .clip(shape)
-                        .border(
-                            BorderStroke(AuraTheme.sizing.strokeThin, colors.borderColor),
-                            shape
-                        )
-                        .then(surfaceModifier),
-                    shape = shape,
-                    color = colors.containerColor
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = if (enableItemRipple) ripple(color = colors.actionContainerColor.copy(alpha = 0.2f)) else null
-                            ) {
-                                if (!isExtra) onActionClick()
-                            }
-                            .padding(horizontal = if (isExtra) AuraTheme.spacing.base else AuraTheme.spacing.none),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = if (isExtra) Arrangement.Start else Arrangement.Center
+                            .fillMaxWidth()
+                            .zIndex(1f),
+                        horizontalArrangement = if (!isExpanded && !isExtra && showActionPill) {
+                            Arrangement.SpaceBetween
+                        } else {
+                            Arrangement.spacedBy(AuraBottomBarDefaults.RowSpacing)
+                        },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Action Icon (Animated swap between Search / Action)
-                        AnimatedContent(
-                            targetState = isExtra,
-                            transitionSpec = {
-                                (fadeIn(tween(180)) + scaleIn(initialScale = 0.85f))
-                                    .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.85f))
-                            },
-                            label = "AuraBottomBarActionIcon"
-                        ) { extraActive ->
-                            if (extraActive) {
-                                Icon(
-                                    imageVector = AuraIcons.Search,
-                                    contentDescription = "Search",
-                                    tint = colors.unselectedItemColor,
-                                    modifier = Modifier.size(AuraTheme.sizing.iconLg)
+                        // Left Navigation Pill
+                        Surface(
+                            modifier = Modifier
+                                .height(currentHeight)
+                                .then(
+                                    if (isLeftExpanded) {
+                                        Modifier.weight(leftWeight)
+                                    } else {
+                                        Modifier.width(currentHeight)
+                                    }
                                 )
-                            } else {
-                                if (actionIcon != null) {
-                                    actionIcon(false)
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(AuraTheme.sizing.iconXxl)
-                                            .background(colors.actionContainerColor, AuraTheme.shapes.pill),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = AuraIcons.Swap,
-                                            contentDescription = "Action",
-                                            tint = colors.actionContentColor,
-                                            modifier = Modifier.size(AuraTheme.sizing.iconMd)
+                                .then(pillModifier),
+                            shape = pillShape,
+                            color = containerColor,
+                            border = BorderStroke(AuraTheme.sizing.strokeThin, borderColor)
+                        ) {
+                            AnimatedContent(
+                                targetState = when {
+                                    isExtra -> 0
+                                    !isExpanded -> 1
+                                    else -> 2
+                                },
+                                transitionSpec = {
+                                    (fadeIn(tween(220)) + scaleIn(
+                                        initialScale = AuraBottomBarDefaults.ScaleInitial,
+                                        animationSpec = tween(220)
+                                    )).togetherWith(
+                                        fadeOut(tween(160)) + scaleOut(
+                                            targetScale = AuraBottomBarDefaults.ScaleInitial,
+                                            animationSpec = tween(160)
                                         )
+                                    )
+                                },
+                                label = "AuraBottomBarLeftBlock"
+                            ) { state ->
+                                when (state) {
+                                    0 -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null
+                                                ) { onToggleExpand() },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = currentItem.selectedIcon,
+                                                contentDescription = currentItem.title,
+                                                tint = unselectedContentColor,
+                                                modifier = Modifier.size(AuraBottomBarDefaults.IconSize)
+                                            )
+                                        }
+                                    }
+                                    1 -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null
+                                                ) { onToggleExpand() },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = currentItem.selectedIcon,
+                                                contentDescription = currentItem.title,
+                                                tint = selectedContentColor,
+                                                modifier = Modifier.size(AuraBottomBarDefaults.IconSize)
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(AuraBottomBarDefaults.ItemPadding),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            if (animatedIndicatorWidth > 0.dp) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .offset(x = animatedIndicatorOffset)
+                                                        .width(animatedIndicatorWidth)
+                                                        .fillMaxHeight()
+                                                        .background(
+                                                            color = indicatorColor,
+                                                            shape = pillShape
+                                                        )
+                                                )
+                                            }
+
+                                            Row(
+                                                modifier = Modifier.fillMaxSize(),
+                                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                items.forEachIndexed { index, item ->
+                                                    val isSelected = safeSelected == index
+                                                    val itemTint = if (isSelected) selectedContentColor else unselectedContentColor
+
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .fillMaxHeight()
+                                                            .onGloballyPositioned { coordinates ->
+                                                                val pos = coordinates.positionInParent()
+                                                                with(density) {
+                                                                    itemOffsets[index] = pos.x.toDp()
+                                                                    itemWidths[index] = coordinates.size.width.toDp()
+                                                                }
+                                                            }
+                                                            .clickable(
+                                                                interactionSource = remember { MutableInteractionSource() },
+                                                                indication = null
+                                                            ) {
+                                                                onItemSelected(index, item)
+                                                            },
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                                            contentDescription = item.title,
+                                                            tint = itemTint,
+                                                            modifier = Modifier.size(AuraBottomBarDefaults.IconSize)
+                                                        )
+                                                        Spacer(modifier = Modifier.height(AuraBottomBarDefaults.TextSpacing))
+                                                        Text(
+                                                            text = item.title,
+                                                            fontSize = 11.sp,
+                                                            lineHeight = 11.sp,
+                                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                            color = itemTint,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        // Search Input Bar (Visible only when isExtra = true)
-                        AnimatedVisibility(
-                            visible = isExtra,
-                            enter = fadeIn(tween(200, delayMillis = 60)) +
-                                    expandHorizontally(
-                                        expandFrom = Alignment.Start,
-                                        animationSpec = AuraTheme.motion.intSizeSpringSnappy
-                                    ),
-                            exit = fadeOut(tween(120)) +
-                                    shrinkHorizontally(
-                                        shrinkTowards = Alignment.Start,
-                                        animationSpec = AuraTheme.motion.intSizeSpringSnappy
+                        // Right Action / Expandable Search Pill
+                        if (showActionPill) {
+                            Surface(
+                                modifier = Modifier
+                                    .height(currentHeight)
+                                    .then(
+                                        if (isExtra) Modifier.weight(rightWeight) else Modifier.width(currentHeight)
                                     )
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .then(pillModifier),
+                                shape = pillShape,
+                                color = containerColor,
+                                border = BorderStroke(AuraTheme.sizing.strokeThin, borderColor)
                             ) {
-                                Spacer(modifier = Modifier.width(AuraTheme.spacing.sm))
-
-                                Box(modifier = Modifier.weight(1f)) {
-                                    if (searchValue.isEmpty()) {
-                                        Text(
-                                            text = searchPlaceholder,
-                                            style = AuraTheme.typography.bodyMedium,
-                                            color = colors.searchPlaceholderColor
-                                        )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null
+                                        ) {
+                                            if (!isExtra) onActionClick()
+                                        }
+                                        .padding(horizontal = if (isExtra) AuraBottomBarDefaults.SearchPaddingHorizontal else 0.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = if (isExtra) Arrangement.Start else Arrangement.Center
+                                ) {
+                                    AnimatedContent(
+                                        targetState = isExtra,
+                                        transitionSpec = {
+                                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                                        },
+                                        label = "AuraBottomBarActionIcon"
+                                    ) { extraActive ->
+                                        if (extraActive) {
+                                            Icon(
+                                                imageVector = searchIcon,
+                                                contentDescription = searchPlaceholder,
+                                                tint = colors.textSecondary,
+                                                modifier = Modifier.size(AuraBottomBarDefaults.SearchIconSize)
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(AuraBottomBarDefaults.ActionCircleSize)
+                                                    .background(actionCircleColor, CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = actionIcon,
+                                                    contentDescription = actionContentDescription,
+                                                    tint = actionCircleIconColor,
+                                                    modifier = Modifier.size(AuraBottomBarDefaults.ActionIconSize)
+                                                )
+                                            }
+                                        }
                                     }
 
-                                    BasicTextField(
-                                        value = searchValue,
-                                        onValueChange = onSearchValueChange,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .onFocusChanged { onTyping(it.isFocused) },
-                                        textStyle = AuraTheme.typography.bodyMedium.copy(
-                                            color = colors.searchTextColor
-                                        ),
-                                        singleLine = true,
-                                        cursorBrush = SolidColor(colors.selectedItemColor),
-                                        keyboardOptions = KeyboardOptions(
-                                            keyboardType = KeyboardType.Text,
-                                            imeAction = ImeAction.Done
-                                        ),
-                                        keyboardActions = KeyboardActions(
-                                            onDone = {
-                                                focusManager.clearFocus()
-                                                keyboard?.hide()
-                                                onSearchDone?.invoke()
-                                            }
-                                        )
-                                    )
-                                }
-
-                                if (searchValue.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(AuraTheme.sizing.iconLg)
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = ripple(bounded = false, radius = AuraTheme.spacing.md)
-                                            ) {
-                                                onSearchValueChange("")
-                                            },
-                                        contentAlignment = Alignment.Center
+                                    AnimatedVisibility(
+                                        visible = isExtra,
+                                        enter = fadeIn(tween(200, delayMillis = 60)) +
+                                            expandHorizontally(
+                                                expandFrom = Alignment.Start,
+                                                animationSpec = spring(
+                                                    AuraBottomBarDefaults.SpringDampingRatio,
+                                                    Spring.StiffnessMediumLow
+                                                )
+                                            ),
+                                        exit = fadeOut(tween(120)) +
+                                            shrinkHorizontally(
+                                                shrinkTowards = Alignment.Start,
+                                                animationSpec = spring(
+                                                    AuraBottomBarDefaults.SpringDampingRatio,
+                                                    Spring.StiffnessMediumLow
+                                                )
+                                            )
                                     ) {
-                                        Icon(
-                                            imageVector = AuraIcons.Close,
-                                            contentDescription = "Clear",
-                                            tint = colors.unselectedItemColor,
-                                            modifier = Modifier.size(AuraTheme.sizing.iconSm)
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Spacer(modifier = Modifier.width(AuraBottomBarDefaults.SearchInputSpacer))
+                                            BasicTextField(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .onFocusChanged { onTyping(it.isFocused) },
+                                                value = searchQuery,
+                                                onValueChange = onSearchQueryChange,
+                                                textStyle = TextStyle(
+                                                    fontSize = 16.sp,
+                                                    color = unselectedContentColor,
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                keyboardOptions = KeyboardOptions(
+                                                    keyboardType = KeyboardType.Text,
+                                                    imeAction = ImeAction.Done
+                                                ),
+                                                keyboardActions = KeyboardActions(
+                                                    onDone = {
+                                                        focusManager.clearFocus()
+                                                        keyboard?.hide()
+                                                    }
+                                                ),
+                                                cursorBrush = SolidColor(selectedContentColor),
+                                                decorationBox = { innerTextField ->
+                                                    TextFieldDefaults.DecorationBox(
+                                                        value = searchQuery,
+                                                        innerTextField = innerTextField,
+                                                        enabled = true,
+                                                        singleLine = true,
+                                                        visualTransformation = VisualTransformation.None,
+                                                        interactionSource = interactionSource,
+                                                        colors = TextFieldDefaults.colors(
+                                                            focusedContainerColor = Color.Transparent,
+                                                            unfocusedContainerColor = Color.Transparent,
+                                                            focusedIndicatorColor = Color.Transparent,
+                                                            unfocusedIndicatorColor = Color.Transparent,
+                                                            cursorColor = selectedContentColor,
+                                                            errorCursorColor = colors.error
+                                                        ),
+                                                        contentPadding = PaddingValues(0.dp),
+                                                        placeholder = {
+                                                            Text(
+                                                                text = searchPlaceholder,
+                                                                color = colors.textSecondary,
+                                                                fontSize = 14.sp
+                                                            )
+                                                        },
+                                                        trailingIcon = if (searchQuery.isNotEmpty()) {
+                                                            {
+                                                                Icon(
+                                                                    imageVector = clearIcon,
+                                                                    contentDescription = "Clear",
+                                                                    tint = colors.textSecondary,
+                                                                    modifier = Modifier
+                                                                        .size(16.dp)
+                                                                        .clickable(
+                                                                            interactionSource = remember { MutableInteractionSource() },
+                                                                            indication = null
+                                                                        ) {
+                                                                            onSearchQueryChange("")
+                                                                        }
+                                                                )
+                                                            }
+                                                        } else null
+                                                    )
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
