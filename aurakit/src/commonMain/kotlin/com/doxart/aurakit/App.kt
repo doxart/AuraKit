@@ -59,6 +59,7 @@ import com.doxart.aurakit.components.input.AuraSearchField
 import com.doxart.aurakit.components.input.AuraTextField
 import com.doxart.aurakit.components.list.AuraDetailRow
 import com.doxart.aurakit.components.list.AuraSettingsItem
+import com.doxart.aurakit.components.modal.AuraBottomBarSheetOverlay
 import com.doxart.aurakit.components.modal.AuraConfirmDialog
 import com.doxart.aurakit.components.modal.AuraSheetDialog
 import com.doxart.aurakit.components.navigation.AuraBottomBarItem
@@ -573,6 +574,8 @@ fun App() {
                 onToggleExpand = { bottomBarState.toggleExpand() },
                 onActionClick = { bottomBarState.isExtra = true }
             )
+
+            AuraBottomBarSheetOverlay()
 
             if (showSheetDialog) {
                 AuraSheetDialog(

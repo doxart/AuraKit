@@ -71,7 +71,7 @@ dependencies {
 
 
 mavenPublishing {
-    coordinates(groupId = "net.doxart", artifactId = "aurakit", version = "0.0.1-alpha08")
+    coordinates(groupId = "net.doxart", artifactId = "aurakit", version = "0.0.1-alpha09")
 
     pom {
         name.set("AuraKit")

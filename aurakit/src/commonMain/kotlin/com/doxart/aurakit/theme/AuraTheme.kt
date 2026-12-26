@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.doxart.aurakit.components.modal.AuraBottomBarSheetController
+import com.doxart.aurakit.components.modal.LocalAuraBottomBarSheetController
+import com.doxart.aurakit.components.modal.rememberAuraBottomBarSheetController
 
 val LocalAuraColors = staticCompositionLocalOf { AuraDarkColors }
 val LocalAuraTypography = staticCompositionLocalOf { DefaultAuraTypography }
@@ -63,6 +66,8 @@ fun AuraTheme(
     sizing: AuraSizing = DefaultAuraSizing,
     shapes: AuraShapes = DefaultAuraShapes,
     motion: AuraMotion = DefaultAuraMotion,
+    sheetController: AuraBottomBarSheetController = LocalAuraBottomBarSheetController.current
+        ?: rememberAuraBottomBarSheetController(),
     content: @Composable () -> Unit
 ) {
     val materialColorScheme = if (darkTheme) {
@@ -111,7 +116,8 @@ fun AuraTheme(
         LocalAuraSpacing provides spacing,
         LocalAuraSizing provides sizing,
         LocalAuraShapes provides shapes,
-        LocalAuraMotion provides motion
+        LocalAuraMotion provides motion,
+        LocalAuraBottomBarSheetController provides sheetController
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,

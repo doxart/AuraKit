@@ -156,7 +156,8 @@ fun AuraDateTimePickerDialog(
     AuraSheetDialog(
         onDismiss = onDismiss,
         alignment = Alignment.BottomCenter,
-        enableDrag = enableDrag
+        enableDrag = enableDrag,
+        sheetContainerColor = containerColor
     ) { close ->
         AuraDateTimePickerSheetContent(
             initialEpochMillis = initialEpochMillis,

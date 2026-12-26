@@ -47,7 +47,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -58,12 +60,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -79,6 +85,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.doxart.aurakit.components.modal.AuraBottomBarAnchorBounds
+import com.doxart.aurakit.components.modal.AuraBottomBarAnchorSide
+import com.doxart.aurakit.components.modal.AuraBottomBarSheetController
+import com.doxart.aurakit.components.modal.LocalAuraBottomBarSheetController
 import com.doxart.aurakit.foundation.AuraIcons
 import com.doxart.aurakit.theme.AuraTheme
 
@@ -242,7 +252,8 @@ fun AuraExpandableBottomBar(
     actionCircleColor: Color = AuraTheme.colors.primary,
     actionCircleIconColor: Color = AuraTheme.colors.onPrimary,
     scrimColor: Color = AuraTheme.colors.background,
-    pillModifier: Modifier = Modifier
+    pillModifier: Modifier = Modifier,
+    sheetController: AuraBottomBarSheetController? = LocalAuraBottomBarSheetController.current,
 ) {
     if (items.isEmpty()) return
 
@@ -308,6 +319,98 @@ fun AuraExpandableBottomBar(
     )
 
     val colors = AuraTheme.colors
+    val strokeWidth = AuraTheme.sizing.strokeThin
+
+    DisposableEffect(sheetController) {
+        sheetController?.updateBottomBarAttached(true)
+        onDispose {
+            sheetController?.updateBottomBarAttached(false)
+        }
+    }
+
+    val hasActiveSheet = sheetController?.hasActiveSheet == true
+    val isLeftPillClaimed = sheetController?.isLeftPillClaimed == true
+    val isRightPillClaimed = sheetController?.isRightPillClaimed == true
+
+    val desiredAnchorSide = if (isExtra && showActionPill) {
+        AuraBottomBarAnchorSide.Right
+    } else {
+        AuraBottomBarAnchorSide.Left
+    }
+    val effectiveAnchorSide = if (hasActiveSheet) {
+        sheetController.activeAnchorSide
+    } else {
+        desiredAnchorSide
+    }
+
+    var rootBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    var leftPillBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    var rightPillBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+
+    LaunchedEffect(
+        desiredAnchorSide,
+        leftPillBoundsInWindow,
+        rightPillBoundsInWindow,
+        rootBoundsInWindow,
+        containerColor,
+        borderColor,
+        strokeWidth
+    ) {
+        val root = rootBoundsInWindow ?: return@LaunchedEffect
+        if (root.width <= 0f || root.height <= 0f) return@LaunchedEffect
+        val pill = if (desiredAnchorSide == AuraBottomBarAnchorSide.Right) {
+            rightPillBoundsInWindow
+        } else {
+            leftPillBoundsInWindow
+        } ?: return@LaunchedEffect
+
+        if (pill.width > 0f && pill.height > 0f) {
+            sheetController?.updateAnchor(
+                AuraBottomBarAnchorBounds(
+                    leftInWindow = pill.left,
+                    topInWindow = pill.top,
+                    widthPx = pill.width,
+                    heightPx = pill.height,
+                    leftFromRootPx = pill.left - root.left,
+                    bottomFromRootPx = root.bottom - pill.bottom,
+                    rootWidthPx = root.width,
+                    rootHeightPx = root.height,
+                    rootLeftInWindow = root.left,
+                    rootTopInWindow = root.top,
+                    side = desiredAnchorSide,
+                    containerColor = containerColor,
+                    borderColor = borderColor,
+                    borderWidthDp = strokeWidth,
+                )
+            )
+        }
+    }
+
+    val auxUiAlpha by animateFloatAsState(
+        targetValue = if (hasActiveSheet) 0f else 1f,
+        animationSpec = tween(
+            durationMillis = if (hasActiveSheet) 140 else 210,
+            easing = FastOutSlowInEasing
+        ),
+        label = "AuraBottomBarAuxAlpha"
+    )
+    val auxUiScale by animateFloatAsState(
+        targetValue = if (hasActiveSheet) 0.84f else 1f,
+        animationSpec = tween(
+            durationMillis = if (hasActiveSheet) 150 else 220,
+            easing = FastOutSlowInEasing
+        ),
+        label = "AuraBottomBarAuxScale"
+    )
+    val anchorContentAlpha by animateFloatAsState(
+        targetValue = if (hasActiveSheet) 0f else 1f,
+        animationSpec = tween(
+            durationMillis = if (hasActiveSheet) 90 else 190,
+            easing = FastOutSlowInEasing
+        ),
+        label = "AuraBottomBarAnchorContentAlpha"
+    )
+    val topContentHideOffsetPx = with(density) { 12.dp.toPx() }
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -351,7 +454,14 @@ fun AuraExpandableBottomBar(
                                 animationSpec = tween(220, easing = FastOutSlowInEasing)
                             )
                     ) {
-                        topContent()
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                alpha = auxUiAlpha
+                                translationY = (1f - auxUiAlpha) * topContentHideOffsetPx
+                            }
+                        ) {
+                            topContent()
+                        }
                     }
                 }
 
@@ -381,12 +491,34 @@ fun AuraExpandableBottomBar(
                                         Modifier.width(currentHeight)
                                     }
                                 )
+                                .onGloballyPositioned { coords ->
+                                    leftPillBoundsInWindow = coords.boundsInWindow()
+                                    rootBoundsInWindow = coords.findRootCoordinates().boundsInWindow()
+                                }
+                                .graphicsLayer {
+                                    if (effectiveAnchorSide == AuraBottomBarAnchorSide.Left) {
+                                        alpha = if (isLeftPillClaimed) 0f else 1f
+                                        scaleX = 1f
+                                        scaleY = 1f
+                                    } else {
+                                        alpha = auxUiAlpha
+                                        scaleX = auxUiScale
+                                        scaleY = auxUiScale
+                                    }
+                                }
                                 .then(pillModifier),
                             shape = pillShape,
                             color = containerColor,
-                            border = BorderStroke(AuraTheme.sizing.strokeThin, borderColor)
+                            border = BorderStroke(strokeWidth, borderColor)
                         ) {
                             AnimatedContent(
+                                modifier = Modifier.graphicsLayer {
+                                    alpha = if (effectiveAnchorSide == AuraBottomBarAnchorSide.Left) {
+                                        anchorContentAlpha
+                                    } else {
+                                        1f
+                                    }
+                                },
                                 targetState = when {
                                     isExtra -> 0
                                     !isExpanded -> 1
@@ -524,14 +656,36 @@ fun AuraExpandableBottomBar(
                                     .then(
                                         if (isExtra) Modifier.weight(rightWeight) else Modifier.width(currentHeight)
                                     )
+                                    .onGloballyPositioned { coords ->
+                                        rightPillBoundsInWindow = coords.boundsInWindow()
+                                        rootBoundsInWindow = coords.findRootCoordinates().boundsInWindow()
+                                    }
+                                    .graphicsLayer {
+                                        if (effectiveAnchorSide == AuraBottomBarAnchorSide.Right) {
+                                            alpha = if (isRightPillClaimed) 0f else 1f
+                                            scaleX = 1f
+                                            scaleY = 1f
+                                        } else {
+                                            alpha = auxUiAlpha
+                                            scaleX = auxUiScale
+                                            scaleY = auxUiScale
+                                        }
+                                    }
                                     .then(pillModifier),
                                 shape = pillShape,
                                 color = containerColor,
-                                border = BorderStroke(AuraTheme.sizing.strokeThin, borderColor)
+                                border = BorderStroke(strokeWidth, borderColor)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = if (effectiveAnchorSide == AuraBottomBarAnchorSide.Right) {
+                                                anchorContentAlpha
+                                            } else {
+                                                1f
+                                            }
+                                        }
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null
