@@ -12,15 +12,8 @@ kotlin {
     group = "com.doxart"
     version = "1.0.0"
 
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-        }
-    }
+    iosArm64()
+    iosSimulatorArm64()
     
     android {
        namespace = "com.doxart.aurakit.shared"

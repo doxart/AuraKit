@@ -1,4 +1,4 @@
-package com.doxart.aurakit
+package com.doxart.auraapp
 
 import androidx.compose.ui.window.ComposeUIViewController
 

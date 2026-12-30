@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
 
+    implementation(project(":showcase"))
     implementation(project(":aurakit"))
     implementation(libs.androidx.activity.compose)
 
