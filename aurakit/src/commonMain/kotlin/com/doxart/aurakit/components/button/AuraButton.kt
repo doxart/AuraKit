@@ -31,8 +31,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.doxart.aurakit.AuraPlatformOs
-import com.doxart.aurakit.getPlatform
 import com.doxart.aurakit.theme.AuraTheme
 
 enum class AuraButtonVariant {
@@ -134,8 +132,8 @@ object AuraButtonDefaults {
 }
 
 /**
- * Primary horizontal button component for AuraKit, adapted from EasyWalletKMP's button system.
- * Supports icons, variants, sizes, loading indicators (dots or circular), elevation, and iOS Liquid Glass.
+ * Primary horizontal button component for AuraKit.
+ * Supports icons, variants, sizes, loading indicators (dots or circular), elevation, and unified Frost Glass optics on Android & iOS.
  */
 @Composable
 fun AuraButton(
@@ -158,7 +156,6 @@ fun AuraButton(
     contentPadding: PaddingValues? = null,
     useGlassOnIos: Boolean = true
 ) {
-    val isIos = remember { getPlatform().os == AuraPlatformOs.IOS }
     val resolvedColors = AuraButtonDefaults.colorsFor(
         variant = variant,
         containerColor = containerColor,
@@ -229,7 +226,7 @@ fun AuraButton(
         }
     }
 
-    val useGlass = variant == AuraButtonVariant.Glass || (isIos && useGlassOnIos && variant != AuraButtonVariant.Outlined)
+    val useGlass = variant == AuraButtonVariant.Glass || (useGlassOnIos && variant != AuraButtonVariant.Outlined)
 
     if (useGlass) {
         AuraGlassButton(

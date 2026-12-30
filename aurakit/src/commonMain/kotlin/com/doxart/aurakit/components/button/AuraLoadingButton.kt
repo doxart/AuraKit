@@ -137,7 +137,7 @@ internal fun AuraButtonLoaderContent(
 
 /**
  * Full-width or custom-sized primary CTA button with built-in loading state (bouncing dots or spinner).
- * Adapts to iOS Liquid Glass automatically via [AuraButton].
+ * Renders unified Frost Glass styling across Android and iOS via [AuraButton].
  */
 @Composable
 fun AuraLoadingButton(

@@ -7,9 +7,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Circular platform-adaptive bar icon button (inspired by EasyWalletKMP PopBarButton).
- * On iOS, renders with Apple Liquid Glass styling, 10% spring bounce on touch, and light haptic feedback.
- * On Android, renders a circular Material 3 Surface with subtle gradient border and elevation.
+ * Circular Frost Glass bar icon button with unified rendering across Android and iOS.
+ * Renders vertical Frost Glass body gradient, specular top highlight border, spring bounce on touch, and light haptic feedback.
  */
 @Composable
 expect fun AuraBarIconButton(

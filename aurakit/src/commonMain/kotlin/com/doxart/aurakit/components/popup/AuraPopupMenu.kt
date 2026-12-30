@@ -269,7 +269,7 @@ fun AuraPopupMenuItem(
     val itemTextColor = when {
         textColor != Color.Unspecified -> textColor
         isSelected -> colors.primary
-        isLight -> Color(0xFF0F172A)
+        isLight -> AuraTheme.brand.TextDark
         else -> colors.onSurface
     }
     val itemSelectedBg = if (isSelected) {

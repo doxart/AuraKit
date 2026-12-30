@@ -64,7 +64,7 @@ data class AuraBottomBarAnchorBounds(
 
 /**
  * Coordinates the morphing handoff between [com.doxart.aurakit.components.navigation.AuraExpandableBottomBar],
- * optional [AuraBottomBarSheetOverlay] (for live blur / liquid glass integrations such as Haze),
+ * optional [AuraBottomBarSheetOverlay] (for live blur / Frost Glass integrations such as Haze),
  * and active [AuraSheetDialog] overlays.
  *
  * Automatically provided by [AuraTheme] via [LocalAuraBottomBarSheetController].
@@ -222,8 +222,8 @@ fun rememberAuraBottomBarSheetController(): AuraBottomBarSheetController = remem
 
 /**
  * Optional screen-level overlay that renders the live expanding bottom-bar surface (including
- * custom blur/liquid glass [pillModifier] such as Haze `hazeGlass`) above the dimmed scrim so
- * [AuraSheetDialog] can morph seamlessly from live liquid glass into an opaque sheet surface.
+ * custom blur/Frost Glass [pillModifier] such as Haze `hazeGlass`) above the dimmed scrim so
+ * [AuraSheetDialog] can morph seamlessly from live Frost Glass into an opaque sheet surface.
  *
  * Place this inside your screen root `Box` right after [com.doxart.aurakit.components.navigation.AuraExpandableBottomBar].
  * If omitted, [AuraSheetDialog] still performs the exact same two-phase morphing animation using

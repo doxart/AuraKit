@@ -5,64 +5,95 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * AuraKit Brand & Web Palette Tokens.
- * Directly synchronized with the AuraKit Web Design System (`C:\Projects\WebSources\AuraKit`).
+ * Unified AuraKit Frost Glass Palette Tokens.
+ * Base theme synchronized with AuraKit Web (`@doxart/aurakit-web` tokens.css).
  */
 object AuraBrandColors {
-    // Signature Accents
-    val Accent = Color(0xFF9292FF)       // --color-accent (Periwinkle / Soft Iris)
-    val Lime = Color(0xFFF4FF8B)         // --color-1 (Neon Electric Lime)
-    val Violet = Color(0xFFA176FF)       // --color-2 (Electric Violet)
-    val Cyan = Color(0xFF06BDFE)         // --color-3 (Electric Sky Cyan)
-    val Orange = Color(0xFFFF6C22)       // --color-4 (Tangerine Flame)
-    val SunsetOrange = Color(0xFFFF8A00) // Roadmap / burst stroke
+    // Web Base Light Surfaces
+    val BgPrimary = Color(0xFFFFFFFF)          // --aura-bg-primary
+    val BgSecondary = Color(0xFFF6F5F4)        // --aura-bg-secondary
+    val BgSubtle = Color(0xFFF5F4F3)           // --aura-bg-subtle
+    val BorderSubtle = Color(0xFFECEAE7)       // --aura-border-subtle
 
-    // Canvas & Containers (Navy / Dark Obsidian)
-    val CanvasDark = Color(0xFF0D0D0D)   // --bg-main
-    val CanvasBlack = Color(0xFF040A12)  // Deep Midnight Canvas
-    val Navy = Color(0xFF0F2340)          // --bg-sidebar / --bg-banner
-    val NavyDeep = Color(0xFF0B1524)      // Code block background
-    val NavySurface = Color(0xFF173053)   // Card hover / elevated navy
+    // Web Obsidian & Ink Surfaces
+    val Obsidian = Color(0xFF0D0E14)           // --aura-bg-obsidian
+    val Ink = Color(0xFF0D0D10)                // --aura-bg-ink / --aura-text-primary
+    val HeroBg = Color(0xFFC6BCBA)             // --aura-hero-bg
+    val HeroTopTint = Color(0xFFCCC4C2)        // --aura-hero-top-tint
 
-    // Dialog & Feedback Specific Surfaces
-    val DatePickerSurface = Color(0xFF161622)
-    val LoadingDialogSurface = Color(0xFF1F2115)
-    val AnswerDialogSurface = Color(0xFF0D1720)
-    val SnackbarBg = Color(0xFF6C63FF)
-    val SnackbarText = Color(0xFFF4FF8B)
+    // Web Frost Glass Translucent Surfaces
+    val GlassSurfaceLight = Color(0x70FFFFFF)
+    val GlassSurfaceDark = Color(0xAD151929)
 
-    // Wallet Illustration
-    val WalletCardPink = Color(0xFFF43F5E)
-    val WalletCardAmber = Color(0xFFFBBF24)
-    val WalletCardSlate = Color(0xFF1E293B)
+    // Signature Accents (synchronized with AuraKit Web)
+    val AccentPrimary = Color(0xFF9292FF)      // --aura-accent-primary
+    val AccentDeep = Color(0xFF6F6CF6)         // --aura-accent-deep
+    val AccentIndigo = Color(0xFF6360F1)       // --aura-accent-indigo
+    val AccentCyan = Color(0xFF7DD3FC)         // --aura-accent-cyan
+    val EditorialViolet = Color(0xFF9B5DE5)
+    val EditorialPink = Color(0xFFF15BB5)
 
-    // Text & Muted
-    val TextMain = Color(0xFFFFFFFF)     // --text-main
-    val TextMuted = Color(0xFF9CA3AF)    // --text-muted
-    val TextDark = Color(0xFF0F172A)
+    // Backwards-compatible brand aliases aligned to Web base palette
+    val Accent = AccentPrimary
+    val Lime = Color(0xFF34D399)
+    val Violet = AccentDeep
+    val Cyan = AccentCyan
+    val Orange = Color(0xFFF59E0B)
+    val SunsetOrange = Color(0xFFD97706)
+
+    // Dark Canvas & Containers aligned to Web Obsidian & Brand Navy
+    val CanvasDark = Obsidian                  // #0D0E14
+    val CanvasBlack = Ink                      // #0D0D10
+    val Navy = Color(0xFF151929)               // Dark Frost card surface
+    val NavyDeep = Color(0xFF0B1020)           // Deep AuraKit brand indigo-navy
+    val NavySurface = Color(0xFF232942)        // Dark elevated glass surface
+
+    // Dialog & Feedback Surfaces
+    val DatePickerSurface = Color(0xFF1C2136)
+    val LoadingDialogSurface = Color(0xFF161A2B)
+    val AnswerDialogSurface = Color(0xFF151929)
+    val SnackbarBg = AccentIndigo
+    val SnackbarText = Color(0xFFFFFFFF)
+
+    // Card Accents
+    val WalletCardPink = EditorialPink
+    val WalletCardAmber = Color(0xFFF59E0B)
+    val WalletCardSlate = Color(0xFF232942)
+
+    // Text & Muted (synchronized with AuraKit Web)
+    val TextMain = Color(0xFFFFFFFF)           // --aura-text-inverse
+    val TextSecondaryLight = Color(0xFF52525B) // --aura-text-secondary
+    val TextMuted = Color(0xFF71717A)          // --aura-text-muted
+    val TextDark = Ink                         // --aura-text-primary (#0D0D10)
 }
 
 /**
- * Multi-stop Gradient Brushes ported from AuraKit Web (`GetStarted.css` & `Banner.css`).
+ * Gradient brushes synchronized with AuraKit Web (`tokens.css` & `glass.css`).
  */
 object AuraGradients {
+    val Editorial = Brush.linearGradient(
+        colors = listOf(Color(0xFF5B4CF5), Color(0xFF9B5DE5), Color(0xFFF15BB5))
+    )
+    val PrimaryButton = Brush.linearGradient(
+        colors = listOf(AuraBrandColors.AccentPrimary, AuraBrandColors.AccentDeep)
+    )
     val Implementation = Brush.linearGradient(
-        colors = listOf(Color(0xFF06BDFE), Color(0xFF00C9FF), Color(0xFF845EC2))
+        colors = listOf(AuraBrandColors.AccentIndigo, AuraBrandColors.AccentDeep, AuraBrandColors.AccentCyan)
     )
     val Components = Brush.linearGradient(
-        colors = listOf(Color(0xFFF3FE89), Color(0xFF91A00F), Color(0xFF00C9FF), Color(0xFFF3FE89))
+        colors = listOf(AuraBrandColors.AccentPrimary, AuraBrandColors.EditorialViolet, AuraBrandColors.AccentCyan)
     )
     val Future = Brush.linearGradient(
-        colors = listOf(Color(0xFF2B005E), Color(0xFF710080), Color(0xFFFF8A00))
+        colors = listOf(AuraBrandColors.NavyDeep, AuraBrandColors.AccentIndigo, AuraBrandColors.EditorialPink)
     )
     val Title = Brush.linearGradient(
-        colors = listOf(Color(0xFFFFFFFF), Color(0xFFB8B8FF))
+        colors = listOf(Color(0xFFFFFFFF), Color(0xFFD6D6FF))
     )
     val NavyCard = Brush.linearGradient(
-        colors = listOf(Color(0xFF0F2340), Color(0xFF0F2340))
+        colors = listOf(AuraBrandColors.Navy, AuraBrandColors.NavyDeep)
     )
     val Shield = Brush.linearGradient(
-        colors = listOf(Color(0x33FFFFFF), Color(0x00FFFFFF))
+        colors = listOf(Color(0x40FFFFFF), Color(0x00FFFFFF))
     )
 }
 
@@ -103,83 +134,83 @@ data class AuraColors(
     val onInfo: Color,
     val infoContainer: Color,
     val isDark: Boolean,
-    val brandAccent: Color = AuraBrandColors.Accent,
+    val brandAccent: Color = AuraBrandColors.AccentPrimary,
     val brandLime: Color = AuraBrandColors.Lime,
-    val brandViolet: Color = AuraBrandColors.Violet,
-    val brandCyan: Color = AuraBrandColors.Cyan,
+    val brandViolet: Color = AuraBrandColors.AccentDeep,
+    val brandCyan: Color = AuraBrandColors.AccentCyan,
     val brandOrange: Color = AuraBrandColors.Orange,
     val brandNavy: Color = AuraBrandColors.Navy,
     val brandNavyDeep: Color = AuraBrandColors.NavyDeep
 )
 
 val AuraDarkColors = AuraColors(
-    primary = AuraBrandColors.Accent,             // #9292FF (Web --color-accent)
-    onPrimary = AuraBrandColors.CanvasBlack,       // #040A12 (Web canvas dark)
-    primaryContainer = AuraBrandColors.Navy,       // #0F2340 (Web --bg-sidebar)
-    onPrimaryContainer = Color(0xFFE0E7FF),
-    secondary = AuraBrandColors.Cyan,             // #06BDFE (Web --color-3)
-    onSecondary = Color(0xFF083344),
-    secondaryContainer = Color(0xFF164E63),
-    onSecondaryContainer = Color(0xFFCFFAFE),
-    accent = AuraBrandColors.Violet,              // #A176FF (Web --color-2)
-    onAccent = Color(0xFF3B0764),
-    background = AuraBrandColors.CanvasDark,      // #0D0D0D (Web --bg-main)
-    onBackground = AuraBrandColors.TextMain,      // #FFFFFF (Web --text-main)
-    surface = AuraBrandColors.Navy,               // #0F2340 (Web Navy surface)
-    onSurface = AuraBrandColors.TextMain,
-    surfaceVariant = AuraBrandColors.DatePickerSurface, // #161622
-    onSurfaceVariant = Color(0xFFCBD5E1),
-    surfaceElevated = AuraBrandColors.WalletCardSlate,  // #1E293B
-    outline = Color(0xFF253348),
-    outlineVariant = Color(0xFF1B283A),
-    textPrimary = AuraBrandColors.TextMain,
-    textSecondary = AuraBrandColors.TextMuted,    // #9CA3AF (Web --text-muted)
-    textMuted = Color(0xFF6B7280),
+    primary = AuraBrandColors.AccentPrimary,          // #9292FF (--aura-accent-primary)
+    onPrimary = AuraBrandColors.Obsidian,             // #0D0E14
+    primaryContainer = Color(0xFF1F1F4D),
+    onPrimaryContainer = Color(0xFFE5E5FF),
+    secondary = AuraBrandColors.AccentCyan,           // #7DD3FC (--aura-accent-cyan)
+    onSecondary = Color(0xFF082F49),
+    secondaryContainer = Color(0xFF102A43),
+    onSecondaryContainer = Color(0xFFE0F2FE),
+    accent = AuraBrandColors.AccentDeep,              // #6F6CF6 (--aura-accent-deep)
+    onAccent = Color(0xFFFFFFFF),
+    background = AuraBrandColors.Obsidian,            // #0D0E14 (--aura-bg-obsidian)
+    onBackground = AuraBrandColors.TextMain,          // #FFFFFF (--aura-text-inverse)
+    surface = AuraBrandColors.Navy,                   // #151929
+    onSurface = AuraBrandColors.TextMain,             // #FFFFFF
+    surfaceVariant = AuraBrandColors.DatePickerSurface, // #1C2136
+    onSurfaceVariant = Color(0xFFD4D4D8),
+    surfaceElevated = AuraBrandColors.WalletCardSlate, // #232942
+    outline = Color(0xFF2E3654),
+    outlineVariant = Color(0xFF222840),
+    textPrimary = AuraBrandColors.TextMain,           // #FFFFFF
+    textSecondary = Color(0xFFA1A1AA),
+    textMuted = AuraBrandColors.TextMuted,            // #71717A
     success = Color(0xFF10B981),
     onSuccess = Color(0xFF022C22),
     successContainer = Color(0xFF064E3B),
-    warning = AuraBrandColors.Orange,             // #FF6C22 (Web --color-4)
+    warning = Color(0xFFF59E0B),
     onWarning = Color(0xFF451A03),
     warningContainer = Color(0xFF78350F),
     error = Color(0xFFEF4444),
     onError = Color(0xFF450A0A),
     errorContainer = Color(0xFF7F1D1D),
-    info = AuraBrandColors.Cyan,                  // #06BDFE (Web --color-3)
+    info = AuraBrandColors.AccentCyan,                // #7DD3FC
     onInfo = Color(0xFF082F49),
-    infoContainer = Color(0xFF075985),
+    infoContainer = Color(0xFF0C4A6E),
     isDark = true,
-    brandAccent = AuraBrandColors.Accent,
+    brandAccent = AuraBrandColors.AccentPrimary,
     brandLime = AuraBrandColors.Lime,
-    brandViolet = AuraBrandColors.Violet,
-    brandCyan = AuraBrandColors.Cyan,
+    brandViolet = AuraBrandColors.AccentDeep,
+    brandCyan = AuraBrandColors.AccentCyan,
     brandOrange = AuraBrandColors.Orange,
     brandNavy = AuraBrandColors.Navy,
     brandNavyDeep = AuraBrandColors.NavyDeep
 )
 
 val AuraLightColors = AuraColors(
-    primary = Color(0xFF5B5BF0),
+    primary = AuraBrandColors.AccentIndigo,           // #6360F1 (--aura-accent-indigo)
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEEF2FF),
-    onPrimaryContainer = Color(0xFF312E81),
-    secondary = Color(0xFF0284C7),
+    primaryContainer = Color(0xFFEEF0FF),
+    onPrimaryContainer = Color(0xFF2E2A9E),
+    secondary = AuraBrandColors.AccentDeep,           // #6F6CF6 (--aura-accent-deep)
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFECFEFF),
-    onSecondaryContainer = Color(0xFF164E63),
-    accent = Color(0xFF8B5CF6),
-    onAccent = Color(0xFFFFFFFF),
-    background = Color(0xFFF8FAFC),
-    onBackground = Color(0xFF0F172A),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF334155),
-    surfaceElevated = Color(0xFFFFFFFF),
-    outline = Color(0xFFE2E8F0),
-    outlineVariant = Color(0xFFCBD5E1),
-    textPrimary = Color(0xFF0F172A),
-    textSecondary = Color(0xFF475569),
-    textMuted = Color(0xFF94A3B8),
+    secondaryContainer = Color(0xFFF2F1FF),
+    onSecondaryContainer = Color(0xFF312E81),
+    accent = AuraBrandColors.AccentPrimary,           // #9292FF (--aura-accent-primary)
+    onAccent = AuraBrandColors.Obsidian,              // #0D0E14
+    background = AuraBrandColors.BgSecondary,         // #F6F5F4 (--aura-bg-secondary)
+    onBackground = AuraBrandColors.Ink,               // #0D0D10 (--aura-text-primary)
+    surface = AuraBrandColors.BgPrimary,              // #FFFFFF (--aura-bg-primary)
+    onSurface = AuraBrandColors.Ink,                  // #0D0D10
+    surfaceVariant = AuraBrandColors.BorderSubtle,    // #ECEAE7 (--aura-border-subtle)
+    onSurfaceVariant = AuraBrandColors.TextSecondaryLight, // #52525B (--aura-text-secondary)
+    surfaceElevated = AuraBrandColors.BgPrimary,      // #FFFFFF
+    outline = Color(0xFFDFDDD8),
+    outlineVariant = AuraBrandColors.BorderSubtle,    // #ECEAE7
+    textPrimary = AuraBrandColors.Ink,                // #0D0D10
+    textSecondary = AuraBrandColors.TextSecondaryLight, // #52525B
+    textMuted = AuraBrandColors.TextMuted,            // #71717A
     success = Color(0xFF059669),
     onSuccess = Color(0xFFFFFFFF),
     successContainer = Color(0xFFECFDF5),
@@ -193,12 +224,11 @@ val AuraLightColors = AuraColors(
     onInfo = Color(0xFFFFFFFF),
     infoContainer = Color(0xFFF0F9FF),
     isDark = false,
-    brandAccent = AuraBrandColors.Accent,
+    brandAccent = AuraBrandColors.AccentPrimary,
     brandLime = AuraBrandColors.Lime,
-    brandViolet = AuraBrandColors.Violet,
-    brandCyan = AuraBrandColors.Cyan,
+    brandViolet = AuraBrandColors.AccentDeep,
+    brandCyan = AuraBrandColors.AccentCyan,
     brandOrange = AuraBrandColors.Orange,
     brandNavy = AuraBrandColors.Navy,
     brandNavyDeep = AuraBrandColors.NavyDeep
 )
-

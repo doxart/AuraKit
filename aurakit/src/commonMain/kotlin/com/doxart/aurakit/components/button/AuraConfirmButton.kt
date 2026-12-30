@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,12 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.doxart.aurakit.AuraPlatformOs
-import com.doxart.aurakit.getPlatform
 import com.doxart.aurakit.theme.AuraTheme
 
 /**
- * Two-step confirmation button (ported from EasyWalletKMP's ConfirmButton).
+ * Two-step confirmation button.
  * First tap enters confirmation state; second tap invokes [onConfirm].
  */
 @Composable
@@ -40,7 +37,6 @@ fun AuraConfirmButton(
     shape: Shape = AuraTheme.shapes.xl
 ) {
     var isConfirming by remember { mutableStateOf(false) }
-    val isIos = remember { getPlatform().os == AuraPlatformOs.IOS }
     val effectiveEnabled = enabled && !isLoading
 
     val animatedBg by animateColorAsState(
@@ -63,62 +59,25 @@ fun AuraConfirmButton(
         }
     }
 
-    if (isIos) {
-        AuraGlassButton(
-            onClick = handleClick,
-            modifier = modifier,
-            enabled = effectiveEnabled,
-            backgroundColor = animatedBg,
-            contentColor = animatedFg,
-            shape = shape
-        ) {
-            if (isLoading) {
-                AuraButtonLoaderContent(
-                    loaderStyle = loaderStyle,
-                    color = animatedFg
-                )
-            } else {
-                Text(
-                    text = if (!isConfirming) text else confirmText,
-                    color = animatedFg,
-                    style = AuraTheme.typography.labelLarge
-                )
-            }
-        }
-    } else {
-        if (isConfirming) {
-            AuraButton(
-                onClick = handleClick,
-                modifier = modifier,
-                text = confirmText,
-                isLoading = isLoading,
+    AuraGlassButton(
+        onClick = handleClick,
+        modifier = modifier,
+        enabled = effectiveEnabled,
+        backgroundColor = animatedBg,
+        contentColor = animatedFg,
+        shape = shape
+    ) {
+        if (isLoading) {
+            AuraButtonLoaderContent(
                 loaderStyle = loaderStyle,
-                enabled = enabled,
-                shape = shape,
-                containerColor = confirmContainerColor,
-                contentColor = confirmContentColor,
-                useGlassOnIos = false
+                color = animatedFg
             )
         } else {
-            TextButton(
-                onClick = handleClick,
-                modifier = modifier,
-                enabled = effectiveEnabled,
-                shape = shape
-            ) {
-                if (isLoading) {
-                    AuraButtonLoaderContent(
-                        loaderStyle = loaderStyle,
-                        color = idleContentColor
-                    )
-                } else {
-                    Text(
-                        text = text,
-                        color = idleContentColor,
-                        style = AuraTheme.typography.labelLarge
-                    )
-                }
-            }
+            Text(
+                text = if (!isConfirming) text else confirmText,
+                color = animatedFg,
+                style = AuraTheme.typography.labelLarge
+            )
         }
     }
 }
