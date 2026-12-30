@@ -2,7 +2,7 @@
 
 **Open-source Frost Glass UI system for Jetpack Compose Multiplatform (Android & iOS).**
 
-[![Maven Central](https://img.shields.io/badge/Maven%20Central-0.0.1--alpha09-6360F1?style=flat-square)](https://central.sonatype.com/artifact/net.doxart/aurakit)
+[![Maven Central](https://img.shields.io/badge/Maven%20Central-0.0.1--alpha10-6360F1?style=flat-square)](https://central.sonatype.com/artifact/net.doxart/aurakit)
 [![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-0D0E14?style=flat-square)](https://kit.doxart.net/compose)
 [![License](https://img.shields.io/badge/License-Apache%202.0-059669?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Docs](https://img.shields.io/badge/Docs-kit.doxart.net-6F6CF6?style=flat-square)](https://kit.doxart.net/docs)
@@ -23,7 +23,7 @@ AuraKit is published on **Maven Central**. Add it to your shared `commonMain` so
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("net.doxart:aurakit:0.0.1-alpha09")
+            implementation("net.doxart:aurakit:0.0.1-alpha10")
         }
     }
 }
